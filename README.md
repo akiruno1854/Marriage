@@ -219,3 +219,33 @@
 
 この段階で、単なるマッチ判定では得られない
 **「前提のズレの構造」** をユーザーに示せる。
+
+---
+
+## 10. 巨大SQLの依存関係可視化スクリプト
+
+`CREATE TEMP TABLE ... AS SELECT ...` を連鎖するSQLを、
+テーブル依存グラフ（DAG）として可視化するためのスクリプトを追加しています。
+
+- スクリプト: `scripts/sql_lineage_visualizer.py`
+- 対応フォーマット: `mermaid` / `dot`
+
+### 使い方
+
+```bash
+python3 scripts/sql_lineage_visualizer.py path/to/query.sql --format mermaid --output lineage.mmd
+python3 scripts/sql_lineage_visualizer.py path/to/query.sql --format dot --output lineage.dot
+```
+
+### 想定入力（例）
+
+- `CREATE TEMP TABLE tmp_a AS SELECT ... FROM raw_x;`
+- `CREATE TEMP TABLE tmp_b AS SELECT ... FROM tmp_a JOIN raw_y ...;`
+- `CREATE TABLE final_table AS SELECT ... FROM tmp_b;`
+- `INSERT INTO final_table SELECT ... FROM tmp_c;`
+
+### 補足
+
+- `FROM` / `JOIN` から参照元テーブルを抽出し、`参照元 -> 作成先` のエッジを作成します。
+- `WITH` 句のCTE名は内部名として扱い、外部テーブル依存には含めません。
+- SQLが非常に特殊な方言の場合は、正規表現の調整が必要になることがあります。
